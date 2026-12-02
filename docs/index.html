@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пульт агента — настройки Telegram-бота</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --accent: #2563eb;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --danger: #dc2626;
+    --border: #d7dce3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 26px; margin: 8px 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: 14.5px; }
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    margin-bottom: 16px;
+  }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, textarea, select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 14px;
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+  }
+  textarea { resize: vertical; }
+  button {
+    padding: 9px 14px;
+    border: none;
+    border-radius: 9px;
+    background: #e7ebf1;
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button:hover { filter: brightness(0.97); }
+  button.primary { background: var(--accent); color: #fff; }
+  button.danger { background: #fee2e2; color: var(--danger); }
+  button.del { background: #fee2e2; color: var(--danger); padding: 4px 9px; border-radius: 7px; font-size: 12px; }
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .row2 { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row2 > label { flex: 1; min-width: 180px; }
+  ul { list-style: none; margin: 10px 0 0; padding: 0; }
+  li {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 9px 0; border-bottom: 1px solid #eef1f5; font-size: 14px;
+  }
+  li:last-child { border-bottom: none; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tabs button.active { background: var(--accent); color: #fff; }
+  .status { font-size: 13px; margin-top: 10px; color: var(--muted); min-height: 18px; }
+  .status.error { color: var(--danger); }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+  .hidden { display: none; }
+  .chk { display: flex; align-items: center; gap: 6px; }
+  .chk input { width: auto; }
+  .meta { color: var(--muted); font-size: 13px; }
+  li .content { flex: 1; word-break: break-word; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Пульт агента</h1>
+  <p class="sub">
+    Настройки личного Telegram-бота. Страница статическая и работает без сервера:
+    ваш браузер напрямую читает и пишет файл состояния в GitHub Gist.
+  </p>
+
+  <section class="card" id="connect-card">
+    <h2>Подключение</h2>
+    <label for="gist-id">Ссылка на гист или его Gist ID</label>
+    <input id="gist-id" placeholder="можно вставить всю ссылку gist.github.com/...">
+    <label for="gh-token">GitHub-токен (classic, только право gist)</label>
+    <input id="gh-token" type="password" placeholder="ghp_..." autocomplete="off">
+    <div class="row">
+      <button id="load-btn" class="primary">Загрузить</button>
+      <button id="repair-btn" class="danger hidden">Починить файл состояния</button>
+      <label class="chk"><input type="checkbox" id="remember" checked> Запомнить в этом браузере</label>
+    </div>
+    <p id="status" class="status"></p>
+    <p class="hint">
+      Токен хранится только в localStorage вашего браузера и отправляется исключительно
+      на api.github.com. Для безопасности создайте отдельный токен с единственным правом
+      «gist» и ограниченным сроком действия. Гист проще всего найти на gist.github.com →
+      «Your gists» — он называется «agent-state: память ИИ-агента»; ссылку можно вставить
+      в поле целиком. Если панель сообщает, что файл состояния — не корректный JSON,
+      нажмите «Починить файл состояния»: старое содержимое сохранится в файл-бэкап,
+      панель и бот продолжат работу.
+    </p>
+  </section>
+
+  <section id="panel" class="hidden">
+    <nav class="tabs">
+      <button data-tab="settings" class="active">Настройки</button>
+      <button data-tab="notes">Заметки</button>
+      <button data-tab="reminders">Напоминания</button>
+      <button data-tab="history">История</button>
+    </nav>
+
+    <section class="card tab" id="tab-settings">
+      <h2>Настройки агента</h2>
+      <label for="bot-name">Имя бота (как он себя называет)</label>
+      <input id="bot-name" placeholder="Ассистент">
+      <label for="persona">Характер и стиль общения (системный промпт)</label>
+      <textarea id="persona" rows="4" placeholder="Например: Ты лаконичный деловой помощник..."></textarea>
+      <div class="row2">
+        <div>
+          <label for="memory-limit">Лимит памяти диалога (сообщений)</label>
+          <input id="memory-limit" type="number" min="4" max="200" value="60">
+        </div>
+        <div>
+          <label for="timezone">Таймзона напоминаний</label>
+          <select id="timezone"></select>
+        </div>
+      </div>
+      <div class="row">
+        <button id="save-btn" class="primary">Сохранить настройки</button>
+      </div>
+      <p class="hint">Бот применит настройки при следующем запуске — обычно в течение минуты.</p>
+    </section>
+
+    <section class="card tab hidden" id="tab-notes">
+      <h2>Заметки (долгая память)</h2>
+      <div class="row" style="margin-top:0">
+        <input id="new-note" placeholder="Новая заметка...">
+        <button id="add-note">Добавить</button>
+      </div>
+      <ul id="notes-list"></ul>
+    </section>
+
+    <section class="card tab hidden" id="tab-reminders">
+      <h2>Активные напоминания</h2>
+      <p class="hint" style="margin-top:0">
+        Напоминание приходит в Telegram, когда время наступит (точность около минуты).
+      </p>
+      <ul id="reminders-list"></ul>
+    </section>
+
+    <section class="card tab hidden" id="tab-history">
+      <h2>История диалога</h2>
+      <label for="user-select">Пользователь</label>
+      <select id="user-select"></select>
+      <ul id="history-list"></ul>
+      <div class="row">
+        <button id="clear-history" class="danger">Очистить историю выбранного пользователя</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="margin-top:0">
+        <button id="download-btn">Скачать резервную копию</button>
+        <button id="logout-btn" class="danger">Забыть токен в этом браузере</button>
+      </div>
+    </section>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
