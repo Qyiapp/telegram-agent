@@ -1,0 +1,62 @@
+name: Telegram bot
+
+# Сервер бота — это GitHub Actions: смена стартует каждые 5 минут и почти
+# всё это время дежурит в Telegram (принимает сообщения и отвечает через
+# Z.ai GLM), напоминания проверяются прямо во время дежурства. Память — в
+# Gist. Всё бесплатно для публичного репозитория (~1400 минут Actions в сутки).
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # смена раз в 5 минут; дежурство почти непрерывное
+  workflow_dispatch:         # кнопка «Run workflow» на вкладке Actions
+
+permissions:
+  contents: read
+
+# Не даём двум сменам пересекаться и портить состояние в Gist.
+# Пока смена дежурит, следующая ждёт своей очереди и стартует сразу после —
+# поэтому между сменами почти нет «мёртвого» времени.
+concurrency:
+  group: telegram-bot
+  cancel-in-progress: false
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    # Запас к смене: установка (~1 мин) + дежурство POLL_SECONDS.
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Установка зависимостей
+        run: pip install -r requirements.txt
+
+      - name: Дежурство бота
+        env:
+          PYTHONUNBUFFERED: "1"
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          GIST_ID: ${{ secrets.GIST_ID }}
+          GH_TOKEN: ${{ secrets.GH_GIST_TOKEN }}
+          TIMEZONE: ${{ secrets.TIMEZONE || 'Europe/Minsk' }}
+          # Сколько секунд смена дежурит и принимает сообщения. 260 секунд
+          # + установка ≈ 5,5 минуты — следующая смена подхватывает сразу,
+          # поэтому бот «на связи» почти круглосуточно (ответы за 5–60 секунд).
+          POLL_SECONDS: ${{ secrets.POLL_SECONDS || '260' }}
+          # Модели можно сменить секретами ZAI_MODEL / ZAI_VISION_MODEL,
+          # не редактируя этот файл. Бесплатные варианты: glm-4.7-flash
+          # (текст) и glm-4.6v-flash (фото) — см. прайс docs.z.ai.
+          ZAI_MODEL: ${{ secrets.ZAI_MODEL || 'glm-4.6' }}
+          ZAI_VISION_MODEL: ${{ secrets.ZAI_VISION_MODEL || 'glm-5.3-flash' }}
+          ZAI_THINKING: ${{ secrets.ZAI_THINKING || 'disabled' }}
+          # ID и/или @username через запятую; пусто — бот отвечает всем
+          WHITELIST: ${{ secrets.WHITELIST }}
+          # ACTIONS_SLEEP=yes означает: сообщения принимает постоянный сервер
+          # (Render), а эта смена только разсылает напоминания (страховка).
+          ACTIONS_SLEEP: ${{ secrets.ACTIONS_SLEEP || '' }}
+        run: python -m bot.main
