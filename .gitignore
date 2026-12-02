@@ -1,0 +1,13 @@
+# Секреты и локальные настройки — никогда не коммитим
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Служебное
+.DS_Store
+Thumbs.db
