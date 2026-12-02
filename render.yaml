@@ -1,0 +1,38 @@
+# Render Blueprint: разворачивает бота как постоянный веб-сервис.
+# Нужно только для ручного деплоя (Dashboard -> New + -> Blueprint):
+# страница-настройщик upload_from_phone.html делает всё это сама через API.
+#
+# В Render переменные ниже с sync: false нужно вписать вручную в диалоге
+# при применении Blueprint (значения будут скрыты) — это ваши ключи.
+
+services:
+  - type: web
+    name: telegram-agent
+    runtime: python
+    plan: free
+    branch: main
+    autoDeploy: yes
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m bot.main
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: BOT_TOKEN
+        sync: false
+      - key: ZAI_API_KEY
+        sync: false
+      - key: GIST_ID
+        sync: false
+      - key: GH_TOKEN
+        sync: false
+      - key: WHITELIST
+        sync: false
+      - key: ZAI_MODEL
+        sync: false
+      - key: ZAI_VISION_MODEL
+        sync: false
+      - key: ZAI_THINKING
+        value: disabled
+      - key: TIMEZONE
+        value: Europe/Minsk
