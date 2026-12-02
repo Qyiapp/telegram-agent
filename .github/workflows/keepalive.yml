@@ -1,0 +1,27 @@
+name: Keep alive
+
+# GitHub отключает расписания (cron) в публичных репозиториях, если в репозитории
+# 60 дней не было активности. Этот workflow раз в месяц делает пустой коммит,
+# чтобы расписание бота не отключилось. Можно удалить, если вы регулярно
+# обновляете репозиторий сами.
+
+on:
+  schedule:
+    - cron: "0 4 1 * *"   # 1-го числа каждого месяца в 04:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Пустой коммит для поддержания активности
+        run: |
+          git config user.name "telegram-agent-keepalive"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "keepalive: поддержание расписания Actions"
+          git push
